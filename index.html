@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DROP DROP</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  :root{
+    --void:#0d0b1e;
+    --cabinet:#2b2440;
+    --cabinet-dark:#1b1730;
+    --cabinet-light:#3d3459;
+    --screen-bg:#131025;
+    --cyan:#00e5ff;
+    --magenta:#ff3d81;
+    --yellow:#ffd400;
+    --green:#39ff88;
+    --grid-line: rgba(255,255,255,0.04);
+  }
+
+  *{ box-sizing:border-box; image-rendering: pixelated; }
+
+  html,body{
+    margin:0; padding:0; min-height:100dvh;
+    background:var(--void);
+    background-image:
+      radial-gradient(circle at 50% 0%, #1c1636 0%, var(--void) 60%);
+    font-family:'Press Start 2P', monospace;
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    overflow-x:hidden;
+    overflow-y:auto;
+  }
+
+  /* ---------- Cabinet ---------- */
+  .cabinet{
+    position:relative;
+    background:var(--cabinet);
+    padding:22px;
+    border:6px solid var(--cabinet-light);
+    box-shadow:
+      0 0 0 6px var(--cabinet-dark),
+      0 0 0 12px var(--cabinet-light),
+      0 0 0 18px var(--cabinet-dark),
+      0 20px 60px rgba(0,0,0,0.7);
+  }
+
+  .header-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:10px;
+  }
+
+  .cabinet-title{
+    text-align:center;
+    font-size:46px;
+    letter-spacing:7px;
+    color:var(--yellow);
+    text-shadow:
+      5px 5px 0 var(--magenta),
+      9px 9px 0 rgba(0,0,0,0.4);
+    white-space:nowrap;
+    animation: flicker 3.5s infinite steps(1);
+  }
+  .cabinet-title span{ color:var(--cyan); }
+
+  .credit{
+    text-align:center;
+    font-size:8px;
+    letter-spacing:1px;
+    color:#8b85a8;
+    white-space:nowrap;
+  }
+  .credit b{ color:var(--green); font-weight:normal; }
+
+  @keyframes flicker{
+    0%,93%,100%{ opacity:1; }
+    94%{ opacity:0.85; }
+    95%{ opacity:1; }
+    96%{ opacity:0.7; }
+    97%{ opacity:1; }
+  }
+
+  /* ---------- Screen ---------- */
+  .screen{
+    position:relative;
+    background:var(--screen-bg);
+    border:4px solid var(--cabinet-dark);
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.9), inset 0 0 0 3px #000;
+    padding:14px;
+    display:flex;
+    gap:18px;
+  }
+
+  .screen::after{
+    content:"";
+    position:absolute; inset:0;
+    pointer-events:none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.18) 0px,
+      rgba(0,0,0,0.18) 1px,
+      transparent 2px,
+      transparent 3px
+    );
+    mix-blend-mode:multiply;
+    animation: scan 6s linear infinite;
+  }
+  @keyframes scan{
+    0%{ background-position-y:0; }
+    100%{ background-position-y:120px; }
+  }
+
+  canvas{
+    display:block;
+    background:#0a0817;
+    border:3px solid #000;
+    box-shadow: 0 0 0 2px var(--cabinet-light);
+    transition: box-shadow 0.2s;
+  }
+
+  @keyframes dangerPulse{
+    0%,100%{ box-shadow: 0 0 0 2px var(--cabinet-light), 0 0 12px 2px rgba(255,61,92,0.15); }
+    50%{ box-shadow: 0 0 0 2px var(--magenta), 0 0 22px 6px rgba(255,61,92,0.65); }
+  }
+  canvas#board.danger{ animation: dangerPulse 0.5s ease-in-out infinite; }
+
+  @keyframes dropShake{
+    0%{ transform:translate(0,0); }
+    20%{ transform:translate(-3px,3px); }
+    40%{ transform:translate(3px,-2px); }
+    60%{ transform:translate(-2px,1px); }
+    80%{ transform:translate(2px,1px); }
+    100%{ transform:translate(0,0); }
+  }
+  .shake{ animation: dropShake 0.22s ease; }
+
+  @keyframes dropShakeBig{
+    0%{ transform:translate(0,0) scale(1); }
+    15%{ transform:translate(-6px,5px) scale(1.015); }
+    30%{ transform:translate(6px,-5px) scale(1.015); }
+    45%{ transform:translate(-5px,4px) scale(1.01); }
+    60%{ transform:translate(5px,-3px) scale(1.01); }
+    75%{ transform:translate(-3px,2px) scale(1.005); }
+    100%{ transform:translate(0,0) scale(1); }
+  }
+  .shake-big{ animation: dropShakeBig 0.4s ease; }
+
+  /* ---------- Side panel ---------- */
+  .panel{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    width:150px;
+  }
+
+  .box{
+    background:#0a0817;
+    border:3px solid #000;
+    box-shadow: 0 0 0 2px var(--cabinet-light);
+    padding:8px;
+  }
+
+  .box-label{
+    font-size:9px;
+    color:var(--cyan);
+    margin-bottom:6px;
+    letter-spacing:1px;
+  }
+
+  .next-box{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .next-box .box-label{ margin-bottom:0; }
+
+  .next-canvas{
+    display:block;
+    background:#0a0817;
+    border:0;
+    box-shadow:none;
+  }
+
+  .stat-value{
+    font-size:15px;
+    color:var(--yellow);
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.6);
+  }
+
+  .controls{
+    font-size:7px;
+    line-height:1.9;
+    color:#8b85a8;
+  }
+  .controls b{ color:var(--green); }
+
+  .sound-box{
+    display:flex;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:4px;
+  }
+  .sound-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:7px;
+    background:var(--cabinet-light);
+    border:2px solid #000;
+    box-shadow:0 0 0 2px var(--cabinet-dark);
+    color:var(--green);
+    padding:5px 5px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .sound-btn.off{ color:#8b85a8; }
+  .sound-btn:active{ background:var(--magenta); color:#fff; }
+
+  .track-select{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:2px;
+    flex:1;
+    min-width:0;
+  }
+  .track-select button{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    background:var(--cabinet-light);
+    border:2px solid #000;
+    box-shadow:0 0 0 2px var(--cabinet-dark);
+    color:var(--cyan);
+    padding:5px 6px;
+    cursor:pointer;
+    flex:0 0 auto;
+  }
+  .track-select button:active{ background:var(--magenta); color:#fff; }
+  .track-name{
+    flex:1;
+    min-width:0;
+    text-align:center;
+    font-size:6px;
+    color:var(--yellow);
+    line-height:1.3;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .msg-overlay{
+    position:absolute; inset:14px;
+    background:rgba(10,8,23,0.92);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:16px;
+    text-align:center;
+    z-index:5;
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .msg-overlay.show{ display:flex; }
+  .msg-overlay h2{
+    font-size:16px;
+    color:var(--magenta);
+    text-shadow:3px 3px 0 rgba(0,0,0,0.6);
+    margin:0;
+  }
+  .msg-overlay p{
+    font-size:9px;
+    color:var(--cyan);
+    margin:0;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .touch-controls{
+    display:none;
+    width:100%;
+    max-width:300px;
+    grid-template-columns: repeat(3, 1fr) 54px;
+    grid-template-rows: repeat(2, 1fr);
+    gap:7px;
+    margin:10px auto 0;
+  }
+  .touch-controls button{
+    font-family:'Press Start 2P', monospace;
+    background:var(--cabinet-light);
+    border:3px solid #000;
+    box-shadow: 0 0 0 2px var(--cabinet-dark);
+    color:#fff;
+    font-size:18px;
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+    aspect-ratio:1;
+    width:100%;
+    max-height:58px;
+  }
+  .touch-controls button:active{ background:var(--magenta); }
+  .touch-controls .enter-btn{
+    grid-column:4;
+    grid-row:1 / 3;
+    aspect-ratio:auto;
+    width:100%;
+    height:100%;
+    max-height:none;
+    background:var(--magenta);
+    color:#fff;
+    font-size:9px;
+    letter-spacing:1px;
+    writing-mode:vertical-rl;
+    text-orientation:upright;
+    padding:6px 0;
+  }
+  .touch-controls .enter-btn:active{ background:var(--cyan); color:#000; }
+
+  @media (max-width:700px){
+    html,body{ height:100dvh; }
+    body{ align-items:center; padding:0; }
+    .cabinet{
+      padding:6px;
+      border-width:3px;
+      box-shadow:
+        0 0 0 3px var(--cabinet-dark),
+        0 0 0 6px var(--cabinet-light),
+        0 8px 24px rgba(0,0,0,0.6);
+      max-width:97vw;
+      max-height:100dvh;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+    }
+    .header-row{ gap:6px; margin-bottom:6px; }
+    .cabinet-title{ font-size:19px; letter-spacing:2px; }
+    .credit{ font-size:6px; }
+    .screen{
+      flex-direction:column; align-items:center;
+      padding:6px; gap:6px;
+      flex:1; min-height:0;
+    }
+    #board{
+      width:auto;
+      height:min(58dvh, 430px);
+      max-width:78vw;
+      aspect-ratio: 1 / 2;
+    }
+    .panel{ flex-direction:row; flex-wrap:wrap; width:100%; gap:5px; justify-content:center; }
+    .panel .box{ flex:1 1 60px; min-width:56px; padding:4px; }
+    .panel .sound-box{ flex:2 1 150px; min-width:140px; }
+    .panel .controls{ display:none; }
+    .box-label{ font-size:6px; margin-bottom:2px; }
+    .stat-value{ font-size:12px; }
+    .next-canvas{ width:18px; height:18px; }
+    .sound-btn{ font-size:6px; padding:4px; }
+    .track-select button{ font-size:8px; padding:4px 5px; }
+    .track-name{ font-size:6px; }
+    .touch-controls{
+      display:grid;
+      flex:0 0 auto;
+    }
+  }
+
+  @media (max-width:700px) and (max-height:640px){
+    #board{ height:min(50dvh, 350px); }
+    .cabinet-title{ font-size:16px; }
+    .touch-controls{ max-width:260px; }
+    .touch-controls button{ max-height:46px; font-size:15px; }
+    .touch-controls .enter-btn{ font-size:8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cabinet">
+  <div class="header-row">
+    <div class="cabinet-title">DROP <span>DROP</span></div>
+    <div class="credit">CREATOR &mdash; <b>HAZEL LIM</b></div>
+  </div>
+  <div class="screen">
+    <div style="position:relative;" id="boardWrap">
+      <canvas id="board" width="200" height="400"></canvas>
+      <div class="msg-overlay" id="overlay">
+        <h2 id="overlayTitle">GAME OVER</h2>
+        <p id="overlayHint">PRESS ENTER</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="box next-box">
+        <div class="box-label">NEXT</div>
+        <canvas class="next-canvas" id="next" width="100" height="100"></canvas>
+      </div>
+      <div class="box">
+        <div class="box-label">SCORE</div>
+        <div class="stat-value" id="score">0</div>
+      </div>
+      <div class="box">
+        <div class="box-label">LEVEL</div>
+        <div class="stat-value" id="level">1</div>
+      </div>
+      <div class="box">
+        <div class="box-label">LINES</div>
+        <div class="stat-value" id="lines">0</div>
+      </div>
+      <div class="box controls">
+        <b>&larr;&rarr;</b> MOVE<br>
+        <b>&uarr;</b> ROTATE<br>
+        <b>&darr;</b> SOFT DROP<br>
+        <b>SPACE</b> HARD DROP<br>
+        <b>P</b> PAUSE &nbsp; <b>M</b> MUTE<br>
+        <b>[ ]</b> SWITCH TRACK
+      </div>
+      <div class="box sound-box">
+        <button class="sound-btn" id="musicToggle">M:ON</button>
+        <button class="sound-btn" id="sfxToggle">S:ON</button>
+        <div class="track-select">
+          <button id="trackPrev">&lt;</button>
+          <div class="track-name" id="trackName">BUBBLE POP</div>
+          <button id="trackNext">&gt;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="touch-controls">
+    <button id="tRotate">&uarr;</button>
+    <button id="tDrop">&#9660;&#9660;</button>
+    <button id="tPause">II</button>
+    <button id="tLeft">&larr;</button>
+    <button id="tDown">&darr;</button>
+    <button id="tRight">&rarr;</button>
+    <button id="tEnter" class="enter-btn">ENTER</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const COLS = 10, ROWS = 20, BLOCK = 20;
+  const boardCanvas = document.getElementById('board');
+  const ctx = boardCanvas.getContext('2d');
+  const nextCanvas = document.getElementById('next');
+  const nctx = nextCanvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const linesEl = document.getElementById('lines');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayHint = document.getElementById('overlayHint');
+
+  const COLORS = {
+    I: '#00e5ff', O: '#ffd400', T: '#b34dff',
+    S: '#39ff88', Z: '#ff3d5c', J: '#4d7bff', L: '#ff9736'
+  };
+
+  const SHAPES = {
+    I: [[0,0],[1,0],[2,0],[3,0]],
+    O: [[0,0],[1,0],[0,1],[1,1]],
+    T: [[0,0],[1,0],[2,0],[1,1]],
+    S: [[1,0],[2,0],[0,1],[1,1]],
+    Z: [[0,0],[1,0],[1,1],[2,1]],
+    J: [[0,0],[0,1],[1,1],[2,1]],
+    L: [[2,0],[0,1],[1,1],[2,1]]
+  };
+
+  let grid, current, next, score, level, lines, dropInterval, dropTimer;
+  let gameOver, paused, running, lastTime, animId;
+  let clearing = false, flashRows = [], flashStart = 0, flashSparkles = [];
+  let softDropping = false;
+  const SOFT_DROP_INTERVAL = 35; // ms — fast, smooth continuous soft drop
+  const FLASH_DURATION = 340; // ms
+  const DANGER_ROWS = 6; // if stack reaches within this many rows of the top, music speeds up
+  let audioCtx = null;
+  let musicOn = true, sfxOn = true;
+  let noiseBuffer = null;
+  let schedulerTimer = null, nextNoteTime = 0, stepIndex = 0;
+  const LOOKAHEAD = 25.0;      // ms
+  const SCHEDULE_AHEAD = 0.12; // sec
+
+  function initAudio(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const size = audioCtx.sampleRate * 0.3;
+      noiseBuffer = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for(let i=0;i<size;i++) data[i] = Math.random()*2-1;
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function beep(freq, dur, type){
+    if(!audioCtx || !sfxOn) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'square';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+
+  // ---- Chiptune background music: 3 selectable original tracks ----
+  const midiToFreq = m => 440 * Math.pow(2, (m-69)/12);
+
+  const TRACKS = [
+    {
+      name: 'NEON RUSH',
+      bpm: 150,
+      leadType: 'square',
+      bassType: 'triangle',
+      bass: [40,null,52,null,45,null,52,null,43,null,55,null,47,null,50,null],
+      lead: [76,79,83,79, 81,null,79,76, 74,77,81,77, 79,null,76,null],
+      hats: [0,2,4,6,8,10,12,14],
+      snare: [4,12],
+      leadVol: 0.045, bassVol: 0.09
+    },
+    {
+      name: 'SHADOW BYTE',
+      bpm: 95,
+      leadType: 'triangle',
+      bassType: 'sine',
+      bass: [36,null,null,null,43,null,null,null,38,null,null,null,41,null,null,null],
+      lead: [72,null,75,null,74,null,72,null,70,null,74,null,72,null,71,null],
+      hats: [0,4,8,12],
+      snare: [8],
+      leadVol: 0.05, bassVol: 0.1
+    },
+    {
+      name: 'BUBBLE POP',
+      bpm: 128,
+      leadType: 'triangle',
+      bassType: 'sine',
+      bass: [48,null,48,null, 55,null,55,null, 45,null,45,null, 53,null,53,null],
+      lead: [72,null,76,79, null,76,74,null, 71,null,74,77, null,74,72,null],
+      hats: [2,6,10,14],
+      snare: [4,12],
+      leadVol: 0.055, bassVol: 0.08
+    }
+  ];
+  let trackIndex = 2; // BUBBLE POP is the default track
+
+  function scheduleNote(freq, time, dur, type, vol){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(vol, time + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  }
+
+  function currentBpm(track){
+    let bpm = Math.min(track.bpm + 40, track.bpm + (level-1)*4);
+    if(grid && isDanger()) bpm = Math.min(300, bpm * 1.4);
+    return bpm;
+  }
+
+  function scheduleStep(step, time){
+    const track = TRACKS[trackIndex];
+    const bpm = currentBpm(track);
+    const stepDur = 60 / bpm / 4;
+    const bassNote = track.bass[step];
+    if(bassNote !== null) scheduleNote(midiToFreq(bassNote), time, stepDur*1.8, track.bassType, track.bassVol);
+    const leadNote = track.lead[step];
+    if(leadNote !== null) scheduleNote(midiToFreq(leadNote), time, stepDur*0.9, track.leadType, track.leadVol);
+    if(track.hats.includes(step)){
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.02, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.03);
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass'; filter.frequency.value = 6000;
+      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.start(time); src.stop(time + 0.03);
+    }
+    if(track.snare.includes(step)){
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.05, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass'; filter.frequency.value = 1800;
+      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.start(time); src.stop(time + 0.08);
+    }
+  }
+
+  function musicScheduler(){
+    const track = TRACKS[trackIndex];
+    const bpm = currentBpm(track);
+    const stepDur = 60 / bpm / 4;
+    while(nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD){
+      scheduleStep(stepIndex, nextNoteTime);
+      nextNoteTime += stepDur;
+      stepIndex = (stepIndex + 1) % 16;
+    }
+  }
+
+  function startMusic(){
+    if(!audioCtx || !musicOn) return;
+    if(schedulerTimer) return;
+    stepIndex = 0;
+    nextNoteTime = audioCtx.currentTime + 0.05;
+    schedulerTimer = setInterval(musicScheduler, LOOKAHEAD);
+  }
+  function stopMusic(){
+    if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; }
+  }
+  function restartMusicIfPlaying(){
+    if(musicOn && running && !paused && !gameOver){
+      stopMusic();
+      startMusic();
+    }
+  }
+  function changeTrack(dir){
+    trackIndex = (trackIndex + dir + TRACKS.length) % TRACKS.length;
+    document.getElementById('trackName').textContent = TRACKS[trackIndex].name;
+    restartMusicIfPlaying();
+  }
+
+  // ---- Impactful hard-drop sound + screen shake ----
+  function playDropImpact(){
+    if(!audioCtx) return;
+    const t = audioCtx.currentTime;
+    if(sfxOn){
+      // low pitch-dropping boom
+      const osc = audioCtx.createOscillator();
+      const oGain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(190, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+      oGain.gain.setValueAtTime(0.25, t);
+      oGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(oGain); oGain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.24);
+
+      // punchy square crunch
+      const osc2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(95, t);
+      g2.gain.setValueAtTime(0.14, t);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      osc2.connect(g2); g2.connect(audioCtx.destination);
+      osc2.start(t); osc2.stop(t + 0.07);
+
+      // filtered noise thud
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(0.2, t);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 350;
+      src.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
+      src.start(t); src.stop(t + 0.13);
+    }
+    triggerShake(1);
+  }
+  function triggerShake(intensity){
+    const wrap = document.getElementById('boardWrap');
+    const cls = intensity && intensity > 1 ? 'shake-big' : 'shake';
+    wrap.classList.remove('shake','shake-big');
+    void wrap.offsetWidth;
+    wrap.classList.add(cls);
+  }
+
+  function newGrid(){
+    return Array.from({length: ROWS}, () => Array(COLS).fill(null));
+  }
+
+  function randomPiece(){
+    const keys = Object.keys(SHAPES);
+    const k = keys[Math.floor(Math.random()*keys.length)];
+    return { type:k, cells: SHAPES[k].map(c=>c.slice()), x: 3, y: 0, rot:0 };
+  }
+
+  function rotateCells(cells, type){
+    if(type === 'O') return cells.map(c=>c.slice());
+    // rotate around approximate center using bounding box
+    const size = type === 'I' ? 4 : 3;
+    return cells.map(([x,y]) => [ (size-1) - y, x ]);
+  }
+
+  function collides(cells, x, y){
+    for(const [cx,cy] of cells){
+      const gx = x+cx, gy = y+cy;
+      if(gx < 0 || gx >= COLS || gy >= ROWS) return true;
+      if(gy >= 0 && grid[gy][gx]) return true;
+    }
+    return false;
+  }
+
+  function isDanger(){
+    for(let y = 0; y < DANGER_ROWS; y++){
+      if(grid[y].some(c => c)) return true;
+    }
+    return false;
+  }
+
+  function playSparkle(t, dur){
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(3000, t);
+    filter.frequency.exponentialRampToValueAtTime(9000, t + dur);
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start(t); src.stop(t + dur);
+  }
+
+  function playClearFanfare(count){
+    triggerShake(count === 4 ? 1.6 : 1);
+    if(!audioCtx || !sfxOn) return;
+    const t = audioCtx.currentTime;
+    const gap = 0.055;
+    const runs = {
+      1: [76,79,84,88],
+      2: [72,76,79,84,88],
+      3: [69,72,76,79,84,88],
+      4: [67,72,76,79,84,88,91]
+    };
+    const notes = runs[count] || runs[1];
+
+    // low punchy hit under the run, scaled with line count
+    const hitGain = 0.12 + count*0.03;
+    scheduleNote(midiToFreq(count === 4 ? 43 : 48), t, 0.22, 'square', hitGain);
+
+    // bright ascending run, layered square + triangle for thickness
+    notes.forEach((n,i) => {
+      const nt = t + i*gap;
+      scheduleNote(midiToFreq(n), nt, 0.16, 'square', 0.11);
+      scheduleNote(midiToFreq(n+12), nt, 0.13, 'triangle', 0.05);
+    });
+
+    // triumphant chord + sparkle shimmer for every clear, bigger for tetris
+    const chordTime = t + notes.length*gap + 0.03;
+    const chordNotes = count === 4 ? [67,76,84,91,96] : [72,79,84,91];
+    chordNotes.forEach(n => scheduleNote(midiToFreq(n), chordTime, count === 4 ? 0.55 : 0.32, 'triangle', 0.07));
+    playSparkle(chordTime, count === 4 ? 0.5 : 0.3);
+    if(count === 4) playSparkle(chordTime + 0.08, 0.4);
+  }
+
+  function lockPiece(hard){
+    for(const [cx,cy] of current.cells){
+      const gx = current.x+cx, gy = current.y+cy;
+      if(gy < 0){ endGame(); return; }
+      grid[gy][gx] = COLORS[current.type];
+    }
+    if(hard) playDropImpact();
+    else beep(120, 0.08, 'square');
+
+    const rowsToClear = [];
+    for(let y = 0; y < ROWS; y++){
+      if(grid[y].every(c => c)) rowsToClear.push(y);
+    }
+
+    if(rowsToClear.length > 0){
+      clearing = true;
+      flashRows = rowsToClear;
+      flashStart = performance.now();
+      flashSparkles = rowsToClear.map(() =>
+        Array.from({length: 10}, () => Math.floor(Math.random()*COLS))
+      );
+      playClearFanfare(rowsToClear.length);
+      setTimeout(() => finishClear(rowsToClear), FLASH_DURATION);
+    } else {
+      spawnPiece();
+    }
+  }
+
+  function finishClear(rowsToClear){
+    for(const y of rowsToClear){
+      grid.splice(y,1);
+      grid.unshift(Array(COLS).fill(null));
+    }
+    const cleared = rowsToClear.length;
+    const points = [0, 40, 100, 300, 1200][cleared] * level;
+    score += points;
+    lines += cleared;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(100, 1000 - (level-1)*80);
+    updateStats();
+    clearing = false;
+    flashRows = [];
+    spawnPiece();
+  }
+
+  function spawnPiece(){
+    current = next || randomPiece();
+    current.x = 3; current.y = -1; current.cells = SHAPES[current.type].map(c=>c.slice());
+    next = randomPiece();
+    drawNext();
+    if(collides(current.cells, current.x, current.y+1) && collides(current.cells, current.x, current.y)){
+      endGame();
+    }
+  }
+
+  function move(dx){
+    if(!collides(current.cells, current.x+dx, current.y)){
+      current.x += dx;
+      beep(300, 0.03, 'square');
+    }
+  }
+
+  function hardDrop(){
+    let dist = 0;
+    while(!collides(current.cells, current.x, current.y+1)){
+      current.y += 1; dist++;
+    }
+    score += dist*2;
+    updateStats();
+    lockPiece(true);
+    dropTimer = 0;
+  }
+
+  function rotate(){
+    const rotated = rotateCells(current.cells, current.type);
+    const kicks = [0, -1, 1, -2, 2];
+    for(const k of kicks){
+      if(!collides(rotated, current.x+k, current.y)){
+        current.cells = rotated;
+        current.x += k;
+        beep(660, 0.05, 'square');
+        return;
+      }
+    }
+  }
+
+  function updateStats(){
+    scoreEl.textContent = score;
+    levelEl.textContent = level;
+    linesEl.textContent = lines;
+  }
+
+  function drawBlock(c, x, y, size){
+    c.fillStyle = '#000';
+    c.fillRect(x, y, size, size);
+    c.fillStyle = arguments[4] || '#fff';
+  }
+
+  function drawCell(context, px, py, size, color){
+    context.fillStyle = color;
+    context.fillRect(px, py, size, size);
+    context.fillStyle = 'rgba(255,255,255,0.35)';
+    context.fillRect(px, py, size, Math.max(2, size*0.18));
+    context.fillRect(px, py, Math.max(2, size*0.18), size);
+    context.fillStyle = 'rgba(0,0,0,0.35)';
+    context.fillRect(px, py+size-Math.max(2,size*0.18), size, Math.max(2,size*0.18));
+    context.fillRect(px+size-Math.max(2,size*0.18), py, Math.max(2,size*0.18), size);
+    context.strokeStyle = 'rgba(0,0,0,0.6)';
+    context.lineWidth = 1;
+    context.strokeRect(px+0.5, py+0.5, size-1, size-1);
+  }
+
+  function draw(){
+    boardCanvas.classList.toggle('danger', isDanger());
+    ctx.fillStyle = '#0a0817';
+    ctx.fillRect(0,0,boardCanvas.width, boardCanvas.height);
+
+    // grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    for(let x=0;x<=COLS;x++){
+      ctx.beginPath(); ctx.moveTo(x*BLOCK,0); ctx.lineTo(x*BLOCK, ROWS*BLOCK); ctx.stroke();
+    }
+    for(let y=0;y<=ROWS;y++){
+      ctx.beginPath(); ctx.moveTo(0,y*BLOCK); ctx.lineTo(COLS*BLOCK, y*BLOCK); ctx.stroke();
+    }
+
+    // locked blocks
+    for(let y=0;y<ROWS;y++){
+      for(let x=0;x<COLS;x++){
+        if(grid[y][x]) drawCell(ctx, x*BLOCK, y*BLOCK, BLOCK, grid[y][x]);
+      }
+    }
+
+    // line-clear blink + sparkle flash
+    if(clearing && flashRows.length){
+      const elapsed = performance.now() - flashStart;
+      const phase = Math.floor(elapsed / 45) % 3;
+      const flashColor = phase === 0 ? 'rgba(255,255,255,0.97)'
+                        : phase === 1 ? 'rgba(255,212,0,0.75)'
+                        : 'rgba(0,229,255,0.6)';
+      flashRows.forEach((y, idx) => {
+        ctx.fillStyle = flashColor;
+        ctx.fillRect(0, y*BLOCK, COLS*BLOCK, BLOCK);
+        // sparkle bursts
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        flashSparkles[idx].forEach((sx, i) => {
+          if((Math.floor(elapsed/35) + i) % 2 !== 0) return;
+          const px = sx*BLOCK + BLOCK/2, py = y*BLOCK + BLOCK/2;
+          ctx.fillRect(px-1, py-6, 2, 12);
+          ctx.fillRect(px-6, py-1, 12, 2);
+          ctx.fillRect(px-3, py-3, 2, 2);
+          ctx.fillRect(px+1, py+1, 2, 2);
+        });
+      });
+    }
+
+    // ghost piece
+    if(current && !clearing){
+      let gy = current.y;
+      while(!collides(current.cells, current.x, gy+1)) gy++;
+      ctx.globalAlpha = 0.25;
+      for(const [cx,cy] of current.cells){
+        const y = gy+cy;
+        if(y >= 0) drawCell(ctx, (current.x+cx)*BLOCK, y*BLOCK, BLOCK, COLORS[current.type]);
+      }
+      ctx.globalAlpha = 1;
+
+      // current piece
+      for(const [cx,cy] of current.cells){
+        const y = current.y+cy;
+        if(y >= 0) drawCell(ctx, (current.x+cx)*BLOCK, y*BLOCK, BLOCK, COLORS[current.type]);
+      }
+    }
+  }
+
+  function drawNext(){
+    nctx.fillStyle = '#0a0817';
+    nctx.fillRect(0,0,nextCanvas.width, nextCanvas.height);
+    if(!next) return;
+    const size = 20;
+    const cells = SHAPES[next.type];
+    const maxX = Math.max(...cells.map(c=>c[0]));
+    const maxY = Math.max(...cells.map(c=>c[1]));
+    const offX = (nextCanvas.width - (maxX+1)*size)/2;
+    const offY = (nextCanvas.height - (maxY+1)*size)/2;
+    for(const [cx,cy] of cells){
+      drawCell(nctx, offX+cx*size, offY+cy*size, size, COLORS[next.type]);
+    }
+  }
+
+  function endGame(){
+    gameOver = true;
+    running = false;
+    softDropping = false;
+    stopMusic();
+    overlayTitle.textContent = 'GAME OVER';
+    overlayHint.textContent = 'TAP TO RESTART';
+    overlay.classList.add('show');
+    beep(200, 0.4, 'sawtooth');
+  }
+
+  function togglePause(){
+    if(gameOver) return;
+    paused = !paused;
+    if(paused){
+      softDropping = false;
+      stopMusic();
+      overlayTitle.textContent = 'PAUSED';
+      overlayHint.textContent = 'TAP TO RESUME';
+      overlay.classList.add('show');
+    } else {
+      overlay.classList.remove('show');
+      lastTime = performance.now();
+      startMusic();
+    }
+  }
+
+  function resetGame(){
+    grid = newGrid();
+    score = 0; level = 1; lines = 0;
+    dropInterval = 1000; dropTimer = 0;
+    gameOver = false; paused = false;
+    softDropping = false; clearing = false; flashRows = [];
+    next = randomPiece();
+    spawnPiece();
+    updateStats();
+    overlay.classList.remove('show');
+    running = true;
+    lastTime = performance.now();
+    if(!animId) loop(lastTime);
+    startMusic();
+  }
+
+  function loop(time){
+    animId = requestAnimationFrame(loop);
+    if(!running || paused || gameOver) return;
+    const delta = time - lastTime;
+    lastTime = time;
+    if(clearing){ draw(); return; }
+    dropTimer += delta;
+    const interval = softDropping ? SOFT_DROP_INTERVAL : dropInterval;
+    if(dropTimer > interval){
+      dropTimer = 0;
+      if(!collides(current.cells, current.x, current.y+1)){
+        current.y += 1;
+        if(softDropping){ score += 1; updateStats(); }
+      } else {
+        lockPiece(false);
+      }
+    }
+    draw();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    initAudio();
+    if(gameOver && e.key === 'Enter'){ resetGame(); return; }
+    if(e.key === 'p' || e.key === 'P'){ togglePause(); return; }
+    if(e.key === 'm' || e.key === 'M'){ toggleMusic(); return; }
+    if(e.key === '['){ changeTrack(-1); return; }
+    if(e.key === ']'){ changeTrack(1); return; }
+    if(paused || gameOver || !running || clearing) return;
+    switch(e.key){
+      case 'ArrowLeft': e.preventDefault(); move(-1); break;
+      case 'ArrowRight': e.preventDefault(); move(1); break;
+      case 'ArrowUp': e.preventDefault(); rotate(); break;
+      case 'ArrowDown':
+        e.preventDefault();
+        if(!softDropping){ softDropping = true; dropTimer = SOFT_DROP_INTERVAL; }
+        break;
+      case ' ': e.preventDefault(); hardDrop(); break;
+    }
+    draw();
+  });
+
+  document.addEventListener('keyup', (e) => {
+    if(e.key === 'ArrowDown') softDropping = false;
+  });
+
+  // touch controls
+  document.getElementById('tLeft').addEventListener('click', ()=>{ initAudio(); if(running&&!paused&&!gameOver&&!clearing){move(-1); draw();} });
+  document.getElementById('tRight').addEventListener('click', ()=>{ initAudio(); if(running&&!paused&&!gameOver&&!clearing){move(1); draw();} });
+  document.getElementById('tRotate').addEventListener('click', ()=>{ initAudio(); if(running&&!paused&&!gameOver&&!clearing){rotate(); draw();} });
+  document.getElementById('tDown').addEventListener('pointerdown', (e)=>{
+    e.preventDefault(); initAudio();
+    if(running && !paused && !gameOver && !clearing){ softDropping = true; dropTimer = SOFT_DROP_INTERVAL; }
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(evt=>{
+    document.getElementById('tDown').addEventListener(evt, ()=>{ softDropping = false; });
+  });
+  document.getElementById('tDrop').addEventListener('click', ()=>{ initAudio(); if(running&&!paused&&!gameOver&&!clearing){hardDrop(); draw();} });
+  document.getElementById('tPause').addEventListener('click', ()=>{ initAudio(); togglePause(); });
+  document.getElementById('tEnter').addEventListener('click', ()=>{
+    initAudio();
+    if(!running || gameOver){ resetGame(); }
+    else if(paused){ togglePause(); }
+  });
+
+  const musicBtn = document.getElementById('musicToggle');
+  const sfxBtn = document.getElementById('sfxToggle');
+  function refreshSoundButtons(){
+    musicBtn.textContent = 'M:' + (musicOn ? 'ON' : 'OFF');
+    musicBtn.classList.toggle('off', !musicOn);
+    sfxBtn.textContent = 'S:' + (sfxOn ? 'ON' : 'OFF');
+    sfxBtn.classList.toggle('off', !sfxOn);
+  }
+  function toggleMusic(){
+    initAudio();
+    musicOn = !musicOn;
+    if(musicOn && running && !paused && !gameOver) startMusic();
+    else stopMusic();
+    refreshSoundButtons();
+  }
+  function toggleSfx(){
+    initAudio();
+    sfxOn = !sfxOn;
+    refreshSoundButtons();
+  }
+  musicBtn.addEventListener('click', toggleMusic);
+  sfxBtn.addEventListener('click', toggleSfx);
+  document.getElementById('trackPrev').addEventListener('click', ()=>{ initAudio(); changeTrack(-1); });
+  document.getElementById('trackNext').addEventListener('click', ()=>{ initAudio(); changeTrack(1); });
+  refreshSoundButtons();
+
+  overlayTitle.textContent = 'DROP DROP';
+  overlayHint.textContent = 'TAP TO START';
+  overlay.classList.add('show');
+  grid = newGrid();
+  next = randomPiece();
+  drawNext();
+  draw();
+
+  document.addEventListener('keydown', function startOnce(e){
+    if(e.key === 'Enter' && !running){
+      resetGame();
+    }
+  });
+
+  // Tap the overlay to start / restart / resume — needed since phones have no Enter key
+  overlay.addEventListener('click', () => {
+    initAudio();
+    if(!running || gameOver){
+      resetGame();
+    } else if(paused){
+      togglePause();
+    }
+  });
+})();
+</script>
+</body>
+</html>
